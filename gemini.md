@@ -1,5 +1,7 @@
 # Project Context: MGBadin (App 1)
 
+> **Full architecture, git workflow and deploy steps: see [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md). Read it before changing code or deploying.**
+
 ## 🏗 Tech Stack
 - **Frontend:** React + Vite (Typescript)
 - **Backend:** Node.js + Express (Typescript)
