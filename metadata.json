@@ -1,6 +1,6 @@
 {
   "name": "MgBaDin",
-  "description": "A high-performance fintech platform for 3D lottery management, featuring OCR scanning, voice entry, and real-time risk dashboards.",
+  "description": "Internal 3D lottery management tool, featuring OCR scanning, voice entry, and real-time risk dashboards.",
   "requestFramePermissions": [
     "camera",
     "microphone"

@@ -107,7 +107,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
         </form>
         <p className="text-center text-slate-600 text-xs mt-8">
-          Secure Fintech Platform &copy; 2024
+          MgBaDin &copy; 2026
         </p>
       </div>
     </div>
