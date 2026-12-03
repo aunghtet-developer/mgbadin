@@ -185,7 +185,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
                     border: '0.5px solid #000',
                     whiteSpace: 'nowrap'
                   }}>
-                    {item ? `${item.number} - ${item.total.toLocaleString()}` : ''}
+                    {item ? `${item.number}=${item.total}` : ''}
                   </div>
                 ))}
               </div>
@@ -283,7 +283,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
                 }`}
             >
               <div style={{ fontSize: '15px' }} className="font-black leading-none truncate whitespace-nowrap tracking-tighter">
-                {item.number} {hasAmount ? `- ${item.total.toLocaleString()}` : '--'}
+                {hasAmount ? `${item.number}=${item.total}` : `${item.number} --`}
               </div>
             </div>
           );
@@ -355,7 +355,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
                     style={{ fontSize: '11px' }}
                     className={`p-2 md:p-3 font-black text-left border-r border-b border-black bg-white ${item.total > item.limit ? 'text-red-600' : 'text-black'}`}
                   >
-                    {item.number} - {item.total.toLocaleString()}
+                    {item.number}={item.total}
                   </div>
                 ) : <div key={`man-empty-${idx}`} className="bg-white border-r border-b border-black"></div>)}
               </div>
