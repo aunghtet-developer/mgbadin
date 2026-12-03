@@ -1,6 +1,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { Bet } from '../types';
+import UnitSwitch from './UnitSwitch';
+import { useSmallUnit, formatPlain, formatTotal } from '../utils/unit';
 
 interface ExcessDashboardProps {
   bets: Bet[];
@@ -28,6 +30,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
   bets, limits, globalLimit, onClearExcess, isReadOnly
 }) => {
   const [search, setSearch] = useState('');
+  const [small, toggleSmall] = useSmallUnit();
   const [currentPage, setCurrentPage] = useState(0);
   const [manifestPage, setManifestPage] = useState(0);
   const itemsPerPage = 100;
@@ -169,7 +172,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
                     border: '0.5px solid #000',
                     whiteSpace: 'nowrap'
                   }}>
-                    {item ? `${item.number}=${item.excess}` : ''}
+                    {item ? `${item.number}=${formatPlain(item.excess, small)}` : ''}
                   </div>
                 ))}
               </div>
@@ -178,7 +181,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
 
           <div style={{ display: 'flex', justifyContent: 'end', alignItems: 'center', borderBottom: '2px solid black', paddingBottom: '10px', marginTop: '15px' }}>
             <div style={{ textAlign: 'right' }}>
-              <p style={{ fontSize: '18px', fontWeight: '900' }}>TOTAL : {totalExcessVolume.toLocaleString()}</p>
+              <p style={{ fontSize: '18px', fontWeight: '900' }}>TOTAL : {formatTotal(totalExcessVolume, small)}</p>
               <p style={{ fontSize: '10px', fontWeight: '700' }}>Generated on {new Date().toLocaleString()}</p>
             </div>
           </div>
@@ -222,6 +225,8 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
             <span></span>
           </h3>
 
+          <div className="flex items-center gap-2 w-full md:w-auto">
+          <UnitSwitch small={small} onToggle={toggleSmall} />
           <div className="relative w-full md:w-80">
             <i className="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
             <input
@@ -229,6 +234,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
               onChange={(e) => { setSearch(e.target.value); setCurrentPage(0); }}
               className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-9 pr-4 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-rose-500"
             />
+          </div>
           </div>
         </div>
 
@@ -241,7 +247,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
                 className="flex items-center justify-center px-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg py-4 font-black shadow-md border-none"
               >
                 <div style={{ fontSize: '15px' }} className="font-black leading-none truncate whitespace-nowrap tracking-tighter">
-                  {item.number}={item.excess}
+                  {item.number}={formatPlain(item.excess, small)}
                 </div>
               </div>
             );
@@ -280,7 +286,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
           <div className="flex flex-col text-center md:text-right">
             <span className="text-[10px] font-black uppercase text-slate-400 block mb-1 leading-none tracking-widest">Total Excess</span>
             <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400 leading-none">
-              {totalExcessVolume.toLocaleString()}
+              {formatTotal(totalExcessVolume, small)}
             </span>
           </div>
         </div>
@@ -314,7 +320,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
                     style={{ fontSize: '11px' }}
                     className="text-slate-900 p-2 md:p-3 font-black text-left border-r border-b border-black"
                   >
-                    {item.number}={item.excess}
+                    {item.number}={formatPlain(item.excess, small)}
                   </div>
                 ) : <div key={`man-ex-empty-${idx}`} className="bg-white border-r border-b border-black"></div>)}
               </div>
@@ -322,7 +328,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
               <div className="border-b-4 border-black pb-4 mb-8 mt-4 flex justify-between items-end">
                 <div></div>
                 <div className="text-right">
-                  <p className="font-black text-xl md:text-3xl leading-none mb-1">Total: {totalExcessVolume.toLocaleString()}</p>
+                  <p className="font-black text-xl md:text-3xl leading-none mb-1">Total: {formatTotal(totalExcessVolume, small)}</p>
                   <p className="font-bold text-[10px] text-slate-500">{new Date().toLocaleString()}</p>
                 </div>
               </div>

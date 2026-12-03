@@ -1,6 +1,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { Bet } from '../types';
+import UnitSwitch from './UnitSwitch';
+import { useSmallUnit, formatPlain, formatTotal } from '../utils/unit';
 
 interface RiskDashboardProps {
   bets: Bet[];
@@ -31,6 +33,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
   bets, limits, globalLimit, onUpdateLimit, onUpdateGlobalLimit, onVoidBet, onUpdateBetAmount, isReadOnly
 }) => {
   const [search, setSearch] = useState('');
+  const [small, toggleSmall] = useSmallUnit();
   const [currentPage, setCurrentPage] = useState(0);
   const [manifestPage, setManifestPage] = useState(0);
   const itemsPerPage = 100;
@@ -185,7 +188,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
                     border: '0.5px solid #000',
                     whiteSpace: 'nowrap'
                   }}>
-                    {item ? `${item.number}=${item.total}` : ''}
+                    {item ? `${item.number}=${formatPlain(item.total, small)}` : ''}
                   </div>
                 ))}
               </div>
@@ -194,7 +197,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
 
           <div style={{ display: 'flex', justifyContent: 'end', alignItems: 'center', borderBottom: '2px solid black', paddingBottom: '10px', marginTop: '15px' }}>
             <div style={{ textAlign: 'right' }}>
-              <p style={{ fontSize: '18px', fontWeight: '900' }}>TOTAL : {(stats.reduce((a, b) => a + b.total, 0) + bets.filter(b => b.number === 'ADJ').reduce((sum, b) => sum + b.amount, 0)).toLocaleString()}</p>
+              <p style={{ fontSize: '18px', fontWeight: '900' }}>TOTAL : {formatTotal(stats.reduce((a, b) => a + b.total, 0) + bets.filter(b => b.number === 'ADJ').reduce((sum, b) => sum + b.amount, 0), small)}</p>
               <p style={{ fontSize: '10px', fontWeight: '700' }}>Generated on {new Date().toLocaleString()}</p>
             </div>
           </div>
@@ -208,6 +211,8 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
         </h3>
 
         <div className="flex flex-wrap gap-2 w-full md:w-auto">
+          <UnitSwitch small={small} onToggle={toggleSmall} />
+
           {/* Copy to Clipboard Button */}
           <button
             onClick={handleCopyToClipboard}
@@ -283,7 +288,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
                 }`}
             >
               <div style={{ fontSize: '15px' }} className="font-black leading-none truncate whitespace-nowrap tracking-tighter">
-                {hasAmount ? `${item.number}=${item.total}` : `${item.number} --`}
+                {hasAmount ? `${item.number}=${formatPlain(item.total, small)}` : `${item.number} --`}
               </div>
             </div>
           );
@@ -321,7 +326,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
           <div className="flex flex-col text-center md:text-right">
             <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest leading-none mb-1">Batch Total</span>
             <span className="text-xl md:text-2xl font-black text-indigo-600 dark:text-indigo-400 leading-none">
-              {totalAmount.toLocaleString()}
+              {formatTotal(totalAmount, small)}
             </span>
           </div>
         </div>
@@ -355,7 +360,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
                     style={{ fontSize: '11px' }}
                     className={`p-2 md:p-3 font-black text-left border-r border-b border-black bg-white ${item.total > item.limit ? 'text-red-600' : 'text-black'}`}
                   >
-                    {item.number}={item.total}
+                    {item.number}={formatPlain(item.total, small)}
                   </div>
                 ) : <div key={`man-empty-${idx}`} className="bg-white border-r border-b border-black"></div>)}
               </div>
@@ -363,7 +368,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
               <div className="border-b-4 border-black pb-4 mb-8 mt-4 flex justify-between items-end">
                 <div></div>
                 <div className="text-right">
-                  <p className="font-black text-xl md:text-3xl leading-none mb-1">Total: {(stats.reduce((a, b) => a + b.total, 0) + bets.filter(b => b.number === 'ADJ').reduce((sum, b) => sum + b.amount, 0)).toLocaleString()}</p>
+                  <p className="font-black text-xl md:text-3xl leading-none mb-1">Total: {formatTotal(stats.reduce((a, b) => a + b.total, 0) + bets.filter(b => b.number === 'ADJ').reduce((sum, b) => sum + b.amount, 0), small)}</p>
                   <p className="font-bold text-[10px] text-slate-500">{new Date().toLocaleString()}</p>
                 </div>
               </div>
