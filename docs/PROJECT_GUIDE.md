@@ -252,7 +252,7 @@ npx tsc --noEmit                               # type-check (run in both root an
 
 ## 12. Known issues / TODO
 - `tsc` reports 2 frontend errors: duplicate style key in `components/BulkEntry.tsx` (~line 527) and a role type (`'USER'`) in `components/UserManagement.tsx` (~line 95). The Vite build still passes.
-- Default accounts: the `user` accounts on sites 2 and 3 still have the old default password (`user123`). Change or delete them.
+- Default `user` / `user123` accounts were deleted from sites 2 and 3 (2026-12-03). Site 1 had none. Never re-seed with default passwords.
 - Collectors can read every collector's bets (needed by the reduction screen). Consider restricting.
 - Deleting a user/phase cascades to bets/settlement (needs a migration to soft-delete or restrict).
 - Every client polls all phase bets every 5 s (heavy as data grows); `/risk/phase/:id/excess` does one query per limit.
