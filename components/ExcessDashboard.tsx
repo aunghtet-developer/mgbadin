@@ -169,7 +169,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
                     border: '0.5px solid #000',
                     whiteSpace: 'nowrap'
                   }}>
-                    {item ? `${item.number} - ${item.excess.toLocaleString()}` : ''}
+                    {item ? `${item.number}=${item.excess}` : ''}
                   </div>
                 ))}
               </div>
@@ -241,7 +241,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
                 className="flex items-center justify-center px-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg py-4 font-black shadow-md border-none"
               >
                 <div style={{ fontSize: '15px' }} className="font-black leading-none truncate whitespace-nowrap tracking-tighter">
-                  {item.number} - {item.excess.toLocaleString()}
+                  {item.number}={item.excess}
                 </div>
               </div>
             );
@@ -314,7 +314,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
                     style={{ fontSize: '11px' }}
                     className="text-slate-900 p-2 md:p-3 font-black text-left border-r border-b border-black"
                   >
-                    {item.number} - {item.excess.toLocaleString()}
+                    {item.number}={item.excess}
                   </div>
                 ) : <div key={`man-ex-empty-${idx}`} className="bg-white border-r border-b border-black"></div>)}
               </div>
