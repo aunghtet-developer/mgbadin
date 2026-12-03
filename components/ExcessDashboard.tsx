@@ -115,7 +115,7 @@ const ExcessDashboard: React.FC<ExcessDashboardProps> = ({
 
   const handleCopyToClipboard = () => {
     const numbersWithExcess = excessOnlyStats
-      .map(item => `${item.number}-${item.excess}`)
+      .map(item => `${item.number}=${formatPlain(item.excess, small)}`)
       .join(', ');
 
     navigator.clipboard.writeText(numbersWithExcess).then(() => {

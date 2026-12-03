@@ -131,7 +131,7 @@ const RiskDashboard: React.FC<RiskDashboardProps> = ({
   const handleCopyToClipboard = () => {
     const numbersWithAmounts = stats
       .filter(item => item.total > 0)
-      .map(item => `${item.number}-${item.total}`)
+      .map(item => `${item.number}=${formatPlain(item.total, small)}`)
       .join(', ');
 
     navigator.clipboard.writeText(numbersWithAmounts).then(() => {
