@@ -2,8 +2,27 @@ import { Router, Response } from 'express';
 import prisma from '../lib/prisma';
 import { authMiddleware, adminOnly, AuthRequest } from '../middleware/auth';
 import { Prisma } from '@prisma/client';
+import { z } from 'zod';
 
 const router = Router();
+
+const limitNumberSchema = z.string().regex(/^[0-9]{1,3}$/, 'Invalid number').transform(v => v.padStart(3, '0'));
+const maxAmountSchema = z.number().finite().min(0, 'Limit cannot be negative').max(1_000_000_000, 'Limit is too large');
+
+const setLimitSchema = z.object({
+  phaseId: z.string().uuid(),
+  number: limitNumberSchema,
+  maxAmount: maxAmountSchema,
+});
+
+const bulkLimitSchema = z.object({
+  phaseId: z.string().uuid(),
+  limits: z.array(z.object({ number: limitNumberSchema, maxAmount: maxAmountSchema })).max(1000),
+});
+
+function zodMessage(error: z.ZodError) {
+  return error.errors.map(e => e.message).join(', ');
+}
 
 // Get risk analysis for a phase (top numbers by exposure)
 router.get('/phase/:phaseId', authMiddleware, async (req: AuthRequest, res: Response) => {
@@ -92,7 +111,11 @@ router.get('/phase/:phaseId/excess', authMiddleware, async (req: AuthRequest, re
 // Set number limit (admin only)
 router.post('/limits', authMiddleware, adminOnly, async (req: AuthRequest, res: Response) => {
   try {
-    const { phaseId, number, maxAmount } = req.body;
+    const parsed = setLimitSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: zodMessage(parsed.error) });
+    }
+    const { phaseId, number, maxAmount } = parsed.data;
 
     await prisma.numberLimit.upsert({
       where: {
@@ -116,10 +139,14 @@ router.post('/limits', authMiddleware, adminOnly, async (req: AuthRequest, res: 
 // Bulk set number limits (admin only)
 router.post('/limits/bulk', authMiddleware, adminOnly, async (req: AuthRequest, res: Response) => {
   try {
-    const { phaseId, limits } = req.body;
+    const parsed = bulkLimitSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: zodMessage(parsed.error) });
+    }
+    const { phaseId, limits } = parsed.data;
 
     await prisma.$transaction(
-      limits.map((limit: { number: string; maxAmount: number }) =>
+      limits.map((limit) =>
         prisma.numberLimit.upsert({
           where: {
             phaseId_number: { phaseId, number: limit.number },

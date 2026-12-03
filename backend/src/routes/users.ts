@@ -3,8 +3,28 @@ import prisma from '../lib/prisma';
 import { authMiddleware, adminOnly, AuthRequest } from '../middleware/auth';
 import bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
+import { z } from 'zod';
 
 const router = Router();
+
+const roleSchema = z.enum(['ADMIN', 'COLLECTOR'], { errorMap: () => ({ message: 'Role must be ADMIN or COLLECTOR' }) });
+
+const createUserSchema = z.object({
+  username: z.string().trim().min(3, 'Username must be at least 3 characters').max(50),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(200),
+  role: roleSchema,
+});
+
+const updateUserSchema = z.object({
+  username: z.string().trim().min(3, 'Username must be at least 3 characters').max(50).optional(),
+  // Empty string means "keep current password"
+  password: z.union([z.literal(''), z.string().min(6, 'Password must be at least 6 characters').max(200)]).optional(),
+  role: roleSchema.optional(),
+});
+
+function zodMessage(error: z.ZodError) {
+  return error.errors.map(e => e.message).join(', ');
+}
 
 // Get all users (admin only)
 router.get('/', authMiddleware, adminOnly, async (req: AuthRequest, res: Response) => {
@@ -55,7 +75,11 @@ router.get('/', authMiddleware, adminOnly, async (req: AuthRequest, res: Respons
 // Create user (admin only)
 router.post('/', authMiddleware, adminOnly, async (req: AuthRequest, res: Response) => {
   try {
-    const { username, password, role } = req.body;
+    const parsed = createUserSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: zodMessage(parsed.error) });
+    }
+    const { username, password, role } = parsed.data;
 
     const existing = await prisma.user.findUnique({
       where: { username },
@@ -98,12 +122,28 @@ router.post('/', authMiddleware, adminOnly, async (req: AuthRequest, res: Respon
 // Update user (admin only)
 router.put('/:id', authMiddleware, adminOnly, async (req: AuthRequest, res: Response) => {
   try {
-    const { username, password, role } = req.body; // Removed balance from destructuring
+    const parsed = updateUserSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: zodMessage(parsed.error) });
+    }
+    const { username, password, role } = parsed.data;
 
-    const updateData: any = {
-      username,
-      role,
-      // balance is derived, not updatable directly
+    // Prevent an admin from locking themselves out
+    if (req.params.id === req.user!.id && role && role !== 'ADMIN') {
+      return res.status(400).json({ error: 'You cannot remove your own admin role' });
+    }
+
+    if (username) {
+      const existing = await prisma.user.findUnique({ where: { username } });
+      if (existing && existing.id !== req.params.id) {
+        return res.status(400).json({ error: 'Username already exists' });
+      }
+    }
+
+    // balance is derived, not updatable directly
+    const updateData: Prisma.UserUpdateInput = {
+      ...(username ? { username } : {}),
+      ...(role ? { role } : {}),
     };
 
     if (password) {
@@ -153,6 +193,10 @@ router.put('/:id', authMiddleware, adminOnly, async (req: AuthRequest, res: Resp
 // Delete user (admin only)
 router.delete('/:id', authMiddleware, adminOnly, async (req: AuthRequest, res: Response) => {
   try {
+    if (req.params.id === req.user!.id) {
+      return res.status(400).json({ error: 'You cannot delete your own account' });
+    }
+
     await prisma.user.delete({
       where: { id: req.params.id },
     });

@@ -11,12 +11,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD_1:-postgres123}
+      POSTGRES_PASSWORD: ${DB_PASSWORD_1:?DB_PASSWORD_1 must be set in .env}
       POSTGRES_DB: mgbadin
     volumes:
       - pgdata-1:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+    # Database is NOT published to the host; only the backend on the internal network can reach it.
+    # For local debugging use: docker exec -it mgbadin-db-1 psql -U postgres mgbadin
     networks:
       - mgbadin-net-1
     healthcheck:
@@ -30,12 +30,13 @@ services:
     container_name: mgbadin-backend-1
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD_1:-postgres123}@db-1:5432/mgbadin
-      JWT_SECRET: ${JWT_SECRET_1:-your-secret-key-instance-1}
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD_1:?DB_PASSWORD_1 must be set in .env}@db-1:5432/mgbadin
+      JWT_SECRET: ${JWT_SECRET_1:?JWT_SECRET_1 must be set in .env}
       PORT: 3001
       NODE_ENV: production
       CORS_ORIGIN: http://localhost:8081
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
     depends_on:
       db-1:
         condition: service_healthy
@@ -47,7 +48,6 @@ services:
       context: .
       args:
         VITE_API_URL: /api
-        VITE_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     container_name: mgbadin-frontend-1
     restart: unless-stopped
     ports:
@@ -64,7 +64,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD_2:-postgres456}
+      POSTGRES_PASSWORD: ${DB_PASSWORD_2:?DB_PASSWORD_2 must be set in .env}
       POSTGRES_DB: mgbadin
     volumes:
       - pgdata-2:/var/lib/postgresql/data
@@ -81,12 +81,13 @@ services:
     container_name: mgbadin-backend-2
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD_2:-postgres456}@db-2:5432/mgbadin
-      JWT_SECRET: ${JWT_SECRET_2:-your-secret-key-instance-2}
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD_2:?DB_PASSWORD_2 must be set in .env}@db-2:5432/mgbadin
+      JWT_SECRET: ${JWT_SECRET_2:?JWT_SECRET_2 must be set in .env}
       PORT: 3001
       NODE_ENV: production
       CORS_ORIGIN: http://localhost:8082
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
     depends_on:
       db-2:
         condition: service_healthy
@@ -98,7 +99,6 @@ services:
       context: .
       args:
         VITE_API_URL: /api
-        VITE_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     container_name: mgbadin-frontend-2
     restart: unless-stopped
     ports:
@@ -115,7 +115,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD_3:-postgres789}
+      POSTGRES_PASSWORD: ${DB_PASSWORD_3:?DB_PASSWORD_3 must be set in .env}
       POSTGRES_DB: mgbadin
     volumes:
       - pgdata-3:/var/lib/postgresql/data
@@ -132,12 +132,13 @@ services:
     container_name: mgbadin-backend-3
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD_3:-postgres789}@db-3:5432/mgbadin
-      JWT_SECRET: ${JWT_SECRET_3:-your-secret-key-instance-3}
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD_3:?DB_PASSWORD_3 must be set in .env}@db-3:5432/mgbadin
+      JWT_SECRET: ${JWT_SECRET_3:?JWT_SECRET_3 must be set in .env}
       PORT: 3001
       NODE_ENV: production
       CORS_ORIGIN: http://localhost:8083
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
     depends_on:
       db-3:
         condition: service_healthy
@@ -149,7 +150,6 @@ services:
       context: .
       args:
         VITE_API_URL: /api
-        VITE_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     container_name: mgbadin-frontend-3
     restart: unless-stopped
     ports:

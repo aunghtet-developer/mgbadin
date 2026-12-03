@@ -12,9 +12,5 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
-  },
-  define: {
-    // This allows process.env.API_KEY to work in the browser using Vercel's env vars
-    'process.env.API_KEY': JSON.stringify(process.env.API_KEY)
   }
 });

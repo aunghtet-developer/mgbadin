@@ -88,7 +88,7 @@ class ApiService {
     return this.request<{ user: any }>('/auth/me');
   }
 
-  async register(username: string, password: string, role: 'ADMIN' | 'USER') {
+  async register(username: string, password: string, role: 'ADMIN' | 'COLLECTOR') {
     return this.request<{ user: any }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ username, password, role }),
@@ -228,7 +228,7 @@ class ApiService {
     return this.request<{ users: any[] }>('/users');
   }
 
-  async createUser(username: string, password: string, role: 'ADMIN' | 'USER') {
+  async createUser(username: string, password: string, role: 'ADMIN' | 'COLLECTOR') {
     return this.request<{ user: any }>('/users', {
       method: 'POST',
       body: JSON.stringify({ username, password, role }),

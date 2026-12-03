@@ -1,23 +1,40 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt, { SignOptions } from 'jsonwebtoken';
+import rateLimit from 'express-rate-limit';
 import prisma from '../lib/prisma';
 import { z } from 'zod';
+import { jwtSecret, jwtExpiresIn, jwtAlgorithm } from '../config';
+import { authMiddleware, adminOnly, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
+// Brute-force protection: max 10 failed login attempts per IP per 15 minutes
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many login attempts. Please try again in 15 minutes.' },
+});
+
 const loginSchema = z.object({
-  username: z.string().min(1),
-  password: z.string().min(1),
+  username: z.string().min(1).max(50),
+  password: z.string().min(1).max(200),
 });
 
 const registerSchema = z.object({
-      username: z.string().min(3).max(50),
-      password: z.string().min(6),
-      role: z.enum(['ADMIN', 'COLLECTOR']),
-    });
+  username: z.string().min(3).max(50),
+  password: z.string().min(6).max(200),
+  role: z.enum(['ADMIN', 'COLLECTOR']),
+});
+
+// Pre-computed hash used to keep response timing similar for unknown usernames
+const dummyHash = bcrypt.hashSync('timing-safe-dummy-password', 10);
+
 // Login
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   try {
     const { username, password } = loginSchema.parse(req.body);
 
@@ -25,20 +42,15 @@ router.post('/login', async (req, res) => {
       where: { username },
     });
 
-    if (!user) {
+    const validPassword = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
+    if (!user || !validPassword) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    const validPassword = await bcrypt.compare(password, user.passwordHash);
-    if (!validPassword) {
-      return res.status(401).json({ error: 'Invalid credentials' });
-    }
-
-    const secret = process.env.JWT_SECRET || 'secret';
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
-      secret,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' } as SignOptions
+      jwtSecret,
+      { expiresIn: jwtExpiresIn, algorithm: jwtAlgorithm } as SignOptions
     );
 
     res.json({
@@ -52,15 +64,15 @@ router.post('/login', async (req, res) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.errors });
+      return res.status(400).json({ error: 'Username and password are required' });
     }
     console.error('Login error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-// Register
-router.post('/register', async (req, res) => {
+// Register (admin only — public self-registration is disabled)
+router.post('/register', authMiddleware, adminOnly, async (req: AuthRequest, res) => {
   try {
     const { username, password, role } = registerSchema.parse(req.body);
 
@@ -91,7 +103,7 @@ router.post('/register', async (req, res) => {
     res.status(201).json({ user: newUser });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.errors });
+      return res.status(400).json({ error: error.errors.map(e => e.message).join(', ') });
     }
     console.error('Register error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -99,18 +111,10 @@ router.post('/register', async (req, res) => {
 });
 
 // Get current user
-router.get('/me', async (req, res) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token' });
-  }
-
+router.get('/me', authMiddleware, async (req: AuthRequest, res) => {
   try {
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as { id: string };
-
     const user = await prisma.user.findUnique({
-      where: { id: decoded.id },
+      where: { id: req.user!.id },
       select: {
         id: true,
         username: true,
@@ -125,7 +129,8 @@ router.get('/me', async (req, res) => {
 
     res.json({ user });
   } catch (error) {
-    res.status(401).json({ error: 'Invalid token' });
+    console.error('Get me error:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

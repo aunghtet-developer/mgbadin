@@ -8,41 +8,44 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
-enum Role {
-    ADMIN = 'ADMIN',
-    USER = 'USER',
-}
-
 async function main() {
     console.log('Seeding database...');
 
-    // Create default admin user
-    const adminPassword = await bcrypt.hash('admin123', 10);
+    // Admin password must come from the environment — no hardcoded defaults.
+    const adminUsername = process.env.SEED_ADMIN_USERNAME || 'admin';
+    const adminPlainPassword = process.env.SEED_ADMIN_PASSWORD;
+    if (!adminPlainPassword || adminPlainPassword.length < 8) {
+        throw new Error('SEED_ADMIN_PASSWORD must be set (min 8 characters) to seed the admin user.');
+    }
+
+    const adminPassword = await bcrypt.hash(adminPlainPassword, 10);
     const admin = await prisma.user.upsert({
-        where: { username: 'admin' },
-        update: {},
+        where: { username: adminUsername },
+        update: {}, // never overwrite an existing admin's password
         create: {
-            username: 'admin',
+            username: adminUsername,
             passwordHash: adminPassword,
-            role: Role.ADMIN,
+            role: 'ADMIN',
             balance: 0,
         },
     });
-    console.log(`Created admin user: ${admin.username}`);
+    console.log(`Admin user ready: ${admin.username}`);
 
-    // Create default user
-    const userPassword = await bcrypt.hash('user123', 10);
-    const user = await prisma.user.upsert({
-        where: { username: 'user' },
-        update: {},
-        create: {
-            username: 'user',
-            passwordHash: userPassword,
-            role: Role.USER,
-            balance: 10000,
-        },
-    });
-    console.log(`Created user: ${user.username}`);
+    // Optional demo collector — only created when explicitly requested
+    const demoPassword = process.env.SEED_DEMO_USER_PASSWORD;
+    if (demoPassword) {
+        const user = await prisma.user.upsert({
+            where: { username: 'user' },
+            update: {},
+            create: {
+                username: 'user',
+                passwordHash: await bcrypt.hash(demoPassword, 10),
+                role: 'COLLECTOR',
+                balance: 0,
+            },
+        });
+        console.log(`Demo collector ready: ${user.username}`);
+    }
 
     // Create a default game phase
     const phase = await prisma.gamePhase.upsert({

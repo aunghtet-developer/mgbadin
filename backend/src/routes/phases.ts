@@ -88,14 +88,27 @@ router.post('/', authMiddleware, adminOnly, async (req: AuthRequest, res: Respon
 // Close phase (admin only)
 router.post('/:id/close', authMiddleware, adminOnly, async (req: AuthRequest, res: Response) => {
   try {
-    const { winningNumber } = req.body;
+    const rawWinning = req.body?.winningNumber;
+    let winningNumber: string | null = null;
+    if (rawWinning !== undefined && rawWinning !== null && rawWinning !== '') {
+      const str = String(rawWinning).trim();
+      if (!/^[0-9]{1,3}$/.test(str)) {
+        return res.status(400).json({ error: 'Winning number must be 1-3 digits' });
+      }
+      winningNumber = str.padStart(3, '0');
+    }
 
     const phase = await prisma.gamePhase.findUnique({
       where: { id: req.params.id },
+      include: { settlement: { select: { id: true } } },
     });
 
     if (!phase) {
       return res.status(404).json({ error: 'Phase not found' });
+    }
+
+    if (phase.settlement) {
+      return res.status(400).json({ error: 'Phase is already settled' });
     }
 
     // Calculate totals
