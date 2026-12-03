@@ -32,8 +32,9 @@ deploy_site() {
   "
 
   pm2 reload "$BASE/ecosystem.config.cjs" --only "mgbadin-$site" --update-env >/dev/null
-  sleep 3
-  if curl -fsS -m 5 "http://127.0.0.1:${PORTS[$site]}/health" >/dev/null; then
+  local ok=0
+  for i in $(seq 1 40); do curl -fsS -m 2 "http://127.0.0.1:${PORTS[$site]}/health" >/dev/null 2>&1 && { ok=1; break; }; sleep 1; done
+  if [ "$ok" = 1 ]; then
     echo "✅ $site healthy"
   else
     echo "❌ $site failed health check — see /var/log/mgbadin/$site.err.log"
